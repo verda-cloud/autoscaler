@@ -77,6 +77,7 @@ Supported override keys within a group object:
 - `billingConfig`: Overwrites global billing config.
 - `osVolumeSize`: Overwrites global OS volume size. Below 50GB falls back to the global value (or default 50).
 - `additionalVolumes`: Per-ASG list of extra volumes (`name`, `size`, `type`) attached on instance creation. Group-only; there is no global equivalent.
+- `localNVMe`: `true` requests the host's local NVMe drives for new instances in the group, `false` opts out. Unset by default, which leaves the choice to Verda. Group-only; there is no global equivalent. Verda silently ignores it for projects without the `local_nvme` feature flag. With the flag, `true` needs a GPU virtual machine: Verda rejects the create (HTTP 400) for CPU, bare-metal, confidential-compute and cluster instance types, so the group cannot scale up. It is read only when an instance is created, so existing nodes must be replaced to pick it up.
 
 
 `VERDA_CLUSTER_CONFIG_FILE` Can be used as alternative to `VERDA_CLUSTER_CONFIG`. This is the path to a file containing the JSON structure described above. The file will be read and the contents will be used as the configuration.

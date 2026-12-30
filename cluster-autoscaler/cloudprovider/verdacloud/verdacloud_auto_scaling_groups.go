@@ -707,6 +707,7 @@ func (m *autoScalingGroups) createInstanceForAsg(ctx context.Context, asg *Asg, 
 		IsSpot:          nodeConfig.IsSpot,
 		Contract:        nodeConfig.Contract,
 		Pricing:         nodeConfig.Price,
+		LocalNVMe:       nodeConfig.LocalNVMe,
 		OSVolume: &verda.OSVolumeCreateRequest{
 			Name: fmt.Sprintf("%s-os-volume", hostname),
 			Size: nodeConfig.OSVolumeSize,

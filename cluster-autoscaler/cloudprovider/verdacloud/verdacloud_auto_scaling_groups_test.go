@@ -19,6 +19,7 @@ package verdacloud
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
@@ -2624,6 +2625,50 @@ func TestRegenerate_RestoresPendingCreateMissingFromCache(t *testing.T) {
 	}
 	if refs, _ := asgs.InstanceRefsForAsg(asg.AsgRef); len(refs) != 1 {
 		t.Errorf("pending VM lost: refs=%d, want 1", len(refs))
+	}
+}
+
+func TestScaleUp_CreateRequestLocalNVMe(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		group string
+		want  string // raw local_nvme value in the request body; empty means absent
+	}{
+		{name: "unset", group: `{}`, want: ""},
+		{name: "enabled", group: `{"localNVMe": true}`, want: "true"},
+		{name: "disabled", group: `{"localNVMe": false}`, want: "false"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			mock, asg, asgs := newTestEnvWithMock(t)
+			asgs.cfg.Image = imageConfig{GPU: "gpu-img", CPU: "cpu-img"}
+			asgs.cfg.StartupScript = base64.StdEncoding.EncodeToString([]byte("#!/bin/bash"))
+			var group GroupConfig
+			if err := json.Unmarshal([]byte(tt.group), &group); err != nil {
+				t.Fatalf("unmarshal group config: %v", err)
+			}
+			enabled := true
+			asgs.cfg.Groups = map[string]GroupConfig{
+				testAsgName: group,
+				"other-asg": {LocalNVMe: &enabled}, // must not leak into testAsgName
+			}
+			mock.availLocation = testLocation
+
+			if err := asgs.scaleUpAsg(asg, 1); err != nil {
+				t.Fatalf("scale-up: %v", err)
+			}
+
+			body, err := json.Marshal(mock.created[0])
+			if err != nil {
+				t.Fatalf("marshal request: %v", err)
+			}
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(body, &fields); err != nil {
+				t.Fatalf("unmarshal request: %v", err)
+			}
+			if got := string(fields["local_nvme"]); got != tt.want {
+				t.Errorf("local_nvme = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

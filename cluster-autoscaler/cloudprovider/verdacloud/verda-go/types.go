@@ -68,6 +68,9 @@ type CreateInstanceRequest struct {
 	Volumes         []VolumeCreateRequest  `json:"volumes,omitempty"`
 	OSVolume        *OSVolumeCreateRequest `json:"os_volume,omitempty"`
 	IsSpot          bool                   `json:"is_spot,omitempty"`
+	// LocalNVMe requests the host's local NVMe drives (true) or opts out of them (false); nil leaves
+	// the choice to Verda. Verda ignores it for projects without the local_nvme feature flag.
+	LocalNVMe *bool `json:"local_nvme,omitempty"`
 }
 
 // OSVolumeCreateRequest configures the OS volume of a new instance.
