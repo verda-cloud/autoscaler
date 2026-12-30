@@ -71,6 +71,8 @@ type GroupConfig struct {
 	OSVolumeSize       *int               `json:"osVolumeSize,omitempty"`
 	AvailableLocations []string           `json:"availableLocations,omitempty"`
 	AdditionalVolumes  []additionalVolume `json:"additionalVolumes,omitempty"`
+	// LocalNVMe is group-only so that it cannot be enabled for every group at once.
+	LocalNVMe *bool `json:"localNVMe,omitempty"`
 }
 
 type imageConfig struct {
@@ -96,6 +98,7 @@ type nodeConfig struct {
 	Price              string
 	AvailableLocations []string
 	ClusterName        string
+	LocalNVMe          *bool // nil leaves the choice to Verda
 }
 
 type additionalVolume struct {
@@ -171,6 +174,7 @@ func (cfg *cloudConfig) GetNodeConfig(asgName string) *nodeConfig {
 
 	availableLocations := cfg.AvailableLocations
 	var volumes []additionalVolume
+	var localNVMe *bool
 
 	if groupCfg, ok := cfg.Groups[asgName]; ok {
 		if groupCfg.BillingConfig != nil {
@@ -192,6 +196,7 @@ func (cfg *cloudConfig) GetNodeConfig(asgName string) *nodeConfig {
 			volumes = make([]additionalVolume, len(groupCfg.AdditionalVolumes))
 			copy(volumes, groupCfg.AdditionalVolumes)
 		}
+		localNVMe = groupCfg.LocalNVMe
 	}
 
 	nc := &nodeConfig{
@@ -207,6 +212,7 @@ func (cfg *cloudConfig) GetNodeConfig(asgName string) *nodeConfig {
 		Contract:           billingCfg.Contract,
 		Price:              billingCfg.Price,
 		AvailableLocations: availableLocations,
+		LocalNVMe:          localNVMe,
 	}
 	copy(nc.Taints, taints)
 
